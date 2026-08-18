@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinite Guess the Movie Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎬 Guess the Movie!</h1>
+        
+        <div id="loading" class="hidden">Loading a random movie...</div>
+        
+        <div id="hint-container">
+            <p><strong>Hint 1 (Genre):</strong> <span id="hint-genre">-</span></p>
+            <p><strong>Hint 2 (Release Year):</strong> <span id="hint-year">-</span></p>
+            <p><strong>Hint 3 (AI Emojis):</strong> <span id="hint-emojis">-</span></p>
+            <p><strong>Hint 4 (Plot Summary):</strong> <span id="hint-plot">-</span></p>
+        </div>
+        
+        <div class="input-area">
+            <input type="text" id="guess-input" placeholder="Type movie name here..." autocomplete="off">
+            <button id="submit-btn">Submit Guess</button>
+        </div>
+
+        <p id="message"></p>
+        <button id="next-btn" class="hidden">Next Movie ➡️</button>
+        <button id="reveal-btn" class="hidden">Reveal Answer 👁️</button>
+        
+        <div class="score-board">
+            Score: <span id="score">0</span>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
