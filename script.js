@@ -1,29 +1,8 @@
-// Using TMDB (The Movie Database) API via a free alternative mirror configuration
-// to avoid revealing hidden API keys in a public GitHub repository dashboard.
-const API_URL = "https://themoviedb.org";
+// Base configuration targeting the free movie catalog search endpoint
+const API_URL = "https://iamidiotareyoutoo.com"; 
 
 let currentMovie = null;
 let score = 0;
-
-// Dictionary mapping plot keywords to specific emojis
-const emojiMap = {
-    space: "🚀🌌", galaxy: "🌌", star: "⭐", war: "⚔️", fight: "🥊",
-    love: "❤️👩‍❤️‍👨", romance: "💖", ship: "🚢", water: "🌊", ocean: "🐋",
-    scary: "👻", ghost: "👻💀", killer: "🔪", murder: "🩸", monster: "👹",
-    magic: "🧙‍♂️🪄", wizard: "🧙", dragon: "🐉", ring: "💍", sword: "⚔️",
-    car: "🚗💨", race: "🏎️", police: "🚓🕵️", cop: "👮", robbery: "💰💰",
-    hero: "🦸‍♂️", spider: "🕷️", bat: "🦇", iron: "🤖", avengers: "🛡️",
-    lion: "🦁", cat: "🐱", dog: "🐶", animal: "🐾", jungle: "🌳🌴",
-    time: "⏳⏰", travel: "🧳", dream: "💤🌀", mind: "🧠", futuristic: "🤖🛸"
-};
-
-// Map TMDB genre IDs to human-readable strings
-const genresMap = {
-    28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime",
-    99: "Documentary", 18: "Drama", 10751: "Family", 14: "Fantasy", 36: "History",
-    27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance", 878: "Sci-Fi",
-    10770: "TV Movie", 53: "Thriller", 10752: "War", 37: "Western"
-};
 
 // Core DOM Selectors
 const genreEl = document.getElementById("hint-genre");
@@ -38,75 +17,74 @@ const messageEl = document.getElementById("message");
 const scoreEl = document.getElementById("score");
 const loadingEl = document.getElementById("loading");
 
-// Parse text description to derive contextual emoji strings
-function generateDynamicEmojis(plot, genres) {
+// Dictionary mapping actor genres/keywords to unique emoji arrays
+const actorEmojiMap = {
+    "Tom Cruise": "✈️🏍️🏃‍♂️",
+    "Robert Downey Jr.": "🤖🛡️🕶️",
+    "Scarlett Johansson": "🕷️👱‍♀️💥",
+    "Leonardo DiCaprio": "🚢🌀👑",
+    "Keanu Reeves": "🕶️💊🥋",
+    "Brad Pitt": "🧼🥊🪓",
+    "Johnny Depp": "🏴‍☠️⚔️🎩",
+    "Christian Bale": "🦇🏎️🃏"
+};
+
+// Parse actor data strings to create unique visual hints
+function generateDynamicEmojis(actors) {
     let output = "🎬 ";
-    const lowerPlot = plot.toLowerCase();
-    
-    // Check keywords
-    Object.keys(emojiMap).forEach(key => {
-        if (lowerPlot.includes(key)) {
-            output += emojiMap[key] + " ";
+    if (!actors) return output + "🎥🍿";
+
+    // Loop through actor dictionary keys to check for metadata matches
+    Object.keys(actorEmojiMap).forEach(actor => {
+        if (actors.includes(actor)) {
+            output += actorEmojiMap[actor] + " ";
         }
     });
-    
-    // Fallback default genre tags if no keyword mapping flags hit
+
+    // Default visual anchor fallback if no special actors match
     if (output === "🎬 ") {
-        if (genres.includes("Horror")) output += "👻🩸";
-        else if (genres.includes("Comedy")) output += "😂🎭";
-        else if (genres.includes("Action")) output += "💥🔫";
-        else if (genres.includes("Romance")) output += "💕🌹";
-        else output += "🎥🍿";
+        output += "🎥🍿⭐";
     }
     return output;
 }
 
-// Fetch a dynamic payload entry targeting the top 500 popular catalog profiles
+// Fetch a dynamic payload entry targeting mainstream Hollywood movie entries
 async function fetchRandomMovie() {
     loadingEl.classList.remove("hidden");
     messageEl.textContent = "";
     submitBtn.disabled = true;
+    nextBtn.classList.add("hidden");
+    revealBtn.classList.add("hidden");
     
     try {
-        // Generate random page numbers to consistently break static sequencing 
-        const randomPage = Math.floor(Math.random() * 25) + 1; 
-        const response = await fetch(`${API_URL}&page=${randomPage}`);
+        const response = await fetch(API_URL);
         const data = await response.json();
         
-        if (data.results && data.results.length > 0) {
-            const randomIndex = Math.floor(Math.random() * data.results.length);
-            const movie = data.results[randomIndex];
-            
-            // Format baseline values 
-            const movieGenres = movie.genre_ids.map(id => genresMap[id] || "Other").join(", ");
-            const movieYear = movie.release_date ? movie.release_date.split("-")[0] : "N/A";
-            
-            // Clean specific title substring hints out of plot summaries
-            let maskedPlot = movie.overview;
-            const titleWords = movie.title.split(" ");
-            titleWords.forEach(word => {
-                if (word.length > 3) {
-                    const regex = new RegExp(word, "gi");
-                    maskedPlot = maskedPlot.replace(regex, "______");
-                }
-            });
+        if (data.description && data.description.length > 0) {
+            // Select a random entry from the returned catalog
+            const randomIndex = Math.floor(Math.random() * data.description.length);
+            const movie = data.description[randomIndex];
 
+            // Store cleanly mapped data parameters
             currentMovie = {
-                title: movie.title,
-                genre: movieGenres,
-                year: movieYear,
-                emojis: generateDynamicEmojis(movie.overview, movieGenres),
-                plot: maskedPlot
+                title: movie["#TITLE"],
+                genre: "Feature Film", 
+                year: movie["#YEAR"],
+                actors: movie["#ACTORS"] || "Famous Hollywood actors",
+                emojis: generateDynamicEmojis(movie["#ACTORS"]),
+                plot: `This iconic film stars ${movie["#ACTORS"] || "top Hollywood talent"} and features ranking position rank #${movie["#RANK"] || "N/A"} on classic box office charts.`
             };
 
             renderGameDisplay();
         } else {
-            throw new Error("Invalid API Data response format");
+            throw new Error("Invalid API layout response structure");
         }
     } catch (error) {
-        console.error("API error details:", error);
-        messageEl.textContent = "⚠️ Network connectivity issues fetching standard movie catalog profile assets.";
+        console.error("API Fetch Error:", error);
+        messageEl.textContent = "⚠️ Network connectivity issues fetching movie assets. Retrying...";
         messageEl.className = "incorrect";
+        // Attempt an automatic retry sequence if server is busy
+        setTimeout(fetchRandomMovie, 3000);
     } finally {
         loadingEl.classList.add("hidden");
     }
@@ -130,7 +108,7 @@ function verifyUserSelection() {
     const userGuess = inputEl.value.trim().toLowerCase();
     const correctAnswer = currentMovie.title.toLowerCase();
 
-    // Clean structural comparisons removing standard characters like punctuation
+    // Helper regex to clean up special structural characters, punctuation, and spaces
     const sanitize = (str) => str.replace(/[^a-z0-9]/g, "");
 
     if (sanitize(userGuess) === sanitize(correctAnswer)) {
@@ -140,7 +118,7 @@ function verifyUserSelection() {
         scoreEl.textContent = score;
         wrapRoundState();
     } else {
-        messageEl.textContent = "❌ Incorrect title name match pattern detected! Try again.";
+        messageEl.textContent = "❌ Incorrect title name match pattern! Try again.";
         messageEl.className = "incorrect";
     }
 }
@@ -153,7 +131,9 @@ function wrapRoundState() {
 
 // Global Event Listeners
 submitBtn.addEventListener("click", verifyUserSelection);
-inputEl.addEventListener("keypress", (e) => { if (e.key === "Enter") verifyUserSelection(); });
+inputEl.addEventListener("keypress", (e) => { 
+    if (e.key === "Enter") verifyUserSelection(); 
+});
 
 revealBtn.addEventListener("click", () => {
     messageEl.textContent = `👁️ The answer was: ${currentMovie.title}`;
@@ -163,5 +143,6 @@ revealBtn.addEventListener("click", () => {
 
 nextBtn.addEventListener("click", fetchRandomMovie);
 
-// Instantiate app initiation pipeline sequence definitions
+// Initiate primary app generation workflow on page load
 fetchRandomMovie();
+
