@@ -1,6 +1,3 @@
-// Base configuration targeting the free movie catalog search endpoint
-const API_URL = "https://iamidiotareyoutoo.com"; 
-
 let currentMovie = null;
 let score = 0;
 
@@ -17,38 +14,38 @@ const messageEl = document.getElementById("message");
 const scoreEl = document.getElementById("score");
 const loadingEl = document.getElementById("loading");
 
-// Dictionary mapping actor genres/keywords to unique emoji arrays
-const actorEmojiMap = {
-    "Tom Cruise": "✈️🏍️🏃‍♂️",
-    "Robert Downey Jr.": "🤖🛡️🕶️",
-    "Scarlett Johansson": "🕷️👱‍♀️💥",
-    "Leonardo DiCaprio": "🚢🌀👑",
-    "Keanu Reeves": "🕶️💊🥋",
-    "Brad Pitt": "🧼🥊🪓",
-    "Johnny Depp": "🏴‍☠️⚔️🎩",
-    "Christian Bale": "🦇🏎️🃏"
+// Dictionary mapping plot keywords to dynamic emoji sets
+const emojiMap = {
+    space: "🚀🌌", war: "⚔️💥", fight: "🥊", love: "❤️💍", romance: "💖", 
+    ship: "🚢🌊", scary: "👻☠️", ghost: "👻", killer: "🔪🩸", murder: "🩸", 
+    magic: "🧙‍♂️🪄", dragon: "🐉", car: "🚗💨", race: "🏎️", police: "🚓🕵️", 
+    hero: "🦸‍♂️", lion: "🦁", cat: "🐱", dog: "🐶", time: "⏳⏰", travel: "🧳", 
+    dream: "💤🌀", mind: "🧠", futuristic: "🤖🛸", monster: "👹", school: "🎒"
 };
 
-// Parse actor data strings to create unique visual hints
-function generateDynamicEmojis(actors) {
+// Auto-generate emojis by scanning the movie plot text
+function generateDynamicEmojis(plot, genres) {
     let output = "🎬 ";
-    if (!actors) return output + "🎥🍿";
-
-    // Loop through actor dictionary keys to check for metadata matches
-    Object.keys(actorEmojiMap).forEach(actor => {
-        if (actors.includes(actor)) {
-            output += actorEmojiMap[actor] + " ";
+    const lowerPlot = plot.toLowerCase();
+    
+    Object.keys(emojiMap).forEach(key => {
+        if (lowerPlot.includes(key)) {
+            output += emojiMap[key] + " ";
         }
     });
-
-    // Default visual anchor fallback if no special actors match
+    
+    // Fallback configurations if no keywords hit
     if (output === "🎬 ") {
-        output += "🎥🍿⭐";
+        if (genres.includes("Horror")) output += "👻🩸";
+        else if (genres.includes("Comedy")) output += "😂🎭";
+        else if (genres.includes("Action")) output += "💥🔫";
+        else if (genres.includes("Romance")) output += "💕🌹";
+        else output += "🎥🍿";
     }
     return output;
 }
 
-// Fetch a dynamic payload entry targeting mainstream Hollywood movie entries
+// Fetch a random completely free show entry using TVmaze (No Key Required)
 async function fetchRandomMovie() {
     loadingEl.classList.remove("hidden");
     messageEl.textContent = "";
@@ -57,34 +54,47 @@ async function fetchRandomMovie() {
     revealBtn.classList.add("hidden");
     
     try {
-        const response = await fetch(API_URL);
-        const data = await response.json();
+        // Pick a random ID between 1 and 1500 containing famous global titles
+        const randomId = Math.floor(Math.random() * 1500) + 1;
+        const response = await fetch(`https://tvmaze.com{randomId}`);
         
-        if (data.description && data.description.length > 0) {
-            // Select a random entry from the returned catalog
-            const randomIndex = Math.floor(Math.random() * data.description.length);
-            const movie = data.description[randomIndex];
+        if (!response.ok) throw new Error("Server busy");
+        const movie = await response.json();
+        
+        // Ensure data row has an explicit summary field
+        if (movie && movie.name && movie.summary) {
+            // Strip out API-provided HTML tags like <p> and <b>
+            const cleanPlot = movie.summary.replace(/<\/?[^>]+(>|$)/g, "");
+            
+            // Mask the actual answer name inside the plot to prevent cheating
+            let maskedPlot = cleanPlot;
+            const titleWords = movie.name.split(" ");
+            titleWords.forEach(word => {
+                if (word.length > 2) {
+                    const regex = new RegExp(`\\b${word}\\b`, "gi");
+                    maskedPlot = maskedPlot.replace(regex, "______");
+                }
+            });
 
-            // Store cleanly mapped data parameters
+            const genresList = movie.genres.length > 0 ? movie.genres.join(", ") : "Drama / Feature";
+            const releaseYear = movie.premiered ? movie.premiered.split("-")[0] : "N/A";
+
             currentMovie = {
-                title: movie["#TITLE"],
-                genre: "Feature Film", 
-                year: movie["#YEAR"],
-                actors: movie["#ACTORS"] || "Famous Hollywood actors",
-                emojis: generateDynamicEmojis(movie["#ACTORS"]),
-                plot: `This iconic film stars ${movie["#ACTORS"] || "top Hollywood talent"} and features ranking position rank #${movie["#RANK"] || "N/A"} on classic box office charts.`
+                title: movie.name,
+                genre: genresList,
+                year: releaseYear,
+                emojis: generateDynamicEmojis(cleanPlot, genresList),
+                plot: maskedPlot
             };
 
             renderGameDisplay();
         } else {
-            throw new Error("Invalid API layout response structure");
+            // If the random ID returns blank parameters, instantly fetch another one
+            fetchRandomMovie();
         }
     } catch (error) {
-        console.error("API Fetch Error:", error);
-        messageEl.textContent = "⚠️ Network connectivity issues fetching movie assets. Retrying...";
-        messageEl.className = "incorrect";
-        // Attempt an automatic retry sequence if server is busy
-        setTimeout(fetchRandomMovie, 3000);
+        console.error("Fetch dropped, retrying dynamic ID sequence:", error);
+        fetchRandomMovie(); 
     } finally {
         loadingEl.classList.add("hidden");
     }
@@ -108,7 +118,7 @@ function verifyUserSelection() {
     const userGuess = inputEl.value.trim().toLowerCase();
     const correctAnswer = currentMovie.title.toLowerCase();
 
-    // Helper regex to clean up special structural characters, punctuation, and spaces
+    // Clears out all extra punctuation, spaces, and hyphens for exact matching
     const sanitize = (str) => str.replace(/[^a-z0-9]/g, "");
 
     if (sanitize(userGuess) === sanitize(correctAnswer)) {
@@ -118,7 +128,7 @@ function verifyUserSelection() {
         scoreEl.textContent = score;
         wrapRoundState();
     } else {
-        messageEl.textContent = "❌ Incorrect title name match pattern! Try again.";
+        messageEl.textContent = "❌ Incorrect title name match! Try again.";
         messageEl.className = "incorrect";
     }
 }
@@ -129,7 +139,7 @@ function wrapRoundState() {
     revealBtn.classList.add("hidden");
 }
 
-// Global Event Listeners
+// Global UI Action Listeners
 submitBtn.addEventListener("click", verifyUserSelection);
 inputEl.addEventListener("keypress", (e) => { 
     if (e.key === "Enter") verifyUserSelection(); 
@@ -143,6 +153,5 @@ revealBtn.addEventListener("click", () => {
 
 nextBtn.addEventListener("click", fetchRandomMovie);
 
-// Initiate primary app generation workflow on page load
+// Instantiate app generation routine on bootstrap launch
 fetchRandomMovie();
-
